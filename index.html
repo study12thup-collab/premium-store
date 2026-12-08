@@ -258,7 +258,7 @@ noscript p{padding:20px;text-align:center}
         <h3>Pay</h3><p>Naam, email aur phone bhariye aur Cashfree par UPI, card ya netbanking se pay kijiye. Price wahi jo card par likha hai.</p></div>
       <div class="step rv"><b>03</b>
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10 4v7c0 6-4 10-10 13C10 25 6 21 6 15V8z"/><path d="M11.5 16l3.2 3.2L21 12.8"/></svg>
-        <h3>Get Access</h3><p>Hamara server payment verify karta hai, uske baad hi access links dikhte hain. Order ID aur email se baad mein bhi access mil sakta hai.</p></div>
+        <h3>Product Access</h3><p>Hamara server payment verify karta hai, uske baad hi access links dikhte hain. Order ID aur email se baad mein bhi access mil sakta hai.</p></div>
     </div>
   </div>
 </section>
@@ -288,9 +288,9 @@ noscript p{padding:20px;text-align:center}
       <p>Payment ya access mein dikkat ho to Order ID ke saath hume likhiye.</p></div>
     <div class="contact rv" id="contactList"></div>
     <div class="lookup rv">
-      <h3 style="font-size:26px;margin-bottom:6px">Pay kar chuke hain?</h3>
-      <p class="fine" style="margin-bottom:12px">Order ID aur payment wale email se apna access dobara kholiye.</p>
-      <button class="btn btn-ghost" id="openLookup" type="button">Access dobara kholein</button>
+      <h3 style="font-size:26px;margin-bottom:6px">Product Access</h3>
+      <p class="fine" style="margin-bottom:12px">Payment ho chuki hai? Order ID aur payment wale email se apna product access yahan kholiye.</p>
+      <button class="btn btn-ghost" id="openLookup" type="button">Product Access kholein</button>
     </div>
   </div>
 </section>
@@ -377,7 +377,7 @@ const FAQ = [
   ["Payment ke baad access kaise milega?","Payment hone par hamara server Cashfree se payment verify karta hai. Verify hote hi isi page par aapke access links dikh jate hain. Order ID aur email se aap baad mein bhi access dobara khol sakte hain."],
   ["Kaun se payment tareeke chalte hain?","Cashfree par jo bhi methods aapko dikhein: UPI, debit/credit card, netbanking aur wallets."],
   ["Kya mujhe koi physical cheez milegi?","Nahi. Ye sab digital products hain — ebook, reels bundle aur course ka access link."],
-  ["Payment kat gayi par access nahi dikha, ab kya karein?","Pehle thodi der ruk kar 'Access dobara kholein' mein Order ID aur email daalkar try kijiye. Phir bhi na dikhe to Contact section se Order ID ke saath hume likhiye."],
+  ["Payment kat gayi par access nahi dikha, ab kya karein?","Pehle thodi der ruk kar 'Product Access' mein Order ID aur email daalkar try kijiye. Phir bhi na dikhe to Contact section se Order ID ke saath hume likhiye."],
   ["Kya ye products kamai ki guarantee dete hain?","Nahi. Ye aapko skills aur jaankari dete hain. Aapka result aapki mehnat, consistency aur market par depend karta hai, isliye hum kisi income ka wada nahi karte."],
   ["Refund kab milta hai?","Digital products hone ki wajah se access dene ke baad refund limited hota hai. Poori shartein Refund Policy mein likhi hain."],
   ["Mera data safe hai?","Card ya UPI details hum kabhi nahi dekhte; payment Cashfree ke secure page par hota hai. Hum sirf naam, email aur phone order ke liye rakhte hain. Details Privacy Policy mein hain."]
@@ -582,11 +582,11 @@ async function verifyOrder(orderId){
   }
 }
 function openLookup(){
-  showStatus(`<span class="tag">Access</span><h3 id="stTitle">Access dobara kholein</h3>
+  showStatus(`<span class="tag">Access</span><h3 id="stTitle">Product Access</h3>
     <form class="buy" id="lkForm" novalidate style="border:0;padding-top:0;margin-top:14px">
       <label>Order ID<input name="orderId" required maxlength="80" autocomplete="off"></label>
       <label>Payment wala email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
-      <div class="pay-row"><button class="btn btn-gold" type="submit">Access dekhein</button></div>
+      <div class="pay-row"><button class="btn btn-gold" type="submit">Product Access kholein</button></div>
       <div class="msg" id="lkMsg" role="status"></div></form>`);
   $("#lkForm").addEventListener("submit", async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), m = $("#lkMsg");

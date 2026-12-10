@@ -326,45 +326,14 @@ const CASHFREE_MODE = "production";                  // "sandbox" = test, "produ
 const CONTACT = { whatsapp: "918318362335", email: "" };          // whatsapp: "919876543210" (country code ke saath, bina +) | email: "you@domain.com"
 
 /* =====================================================================
-   2) PRODUCTS — saare products ek hi array mein. Edit / add / delete yahin.
-   category: "ebook" | "reels" | "course"
-   cover: apni image ka URL daalein; khaali chhodne par gold-navy cover khud ban jata hai.
-   price: sirf asli selling price (₹). Koi fake MRP / discount nahi.
-   NOTE: neeche ke products SAMPLE hain — apne asli products se badal dein.
-   Backend ko bhi wahi id aur price pata honi chahiye (price server se hi lagti hai).
+   2) PRODUCTS — ab admin panel (admin.html) se add / edit hote hain.
+   Site ye list apne aap Supabase se leti hai. Neeche wala array sirf backup hai
+   (internet/server na chale to dikhane ke liye) — aam taur par khaali rehne dein.
+   Product item ka format: {id, category:"ebook|reels|course", title, price, benefits:[..], desc, includes:[..], format, cover}
    ===================================================================== */
-const PRODUCTS = [
-  { id:"ebook-freelance-start", category:"ebook", title:"Freelancing Starter Playbook",
-    benefits:["Pehla client dhoondhne ka step-by-step tareeka","Proposal aur pricing ke ready-to-use templates","Beginners ki common galtiyan aur unse bachna"],
-    price:199, cover:"", format:"PDF ebook",
-    desc:"Freelancing shuru karne wale students aur beginners ke liye ek seedhi, practical guide. Ismein profile banane se lekar client se baat karne tak ka poora process samjhaya gaya hai.",
-    includes:["PDF ebook","Proposal template","Pricing worksheet"] },
-  { id:"ebook-insta-business", category:"ebook", title:"Instagram for Small Business",
-    benefits:["Business profile setup ka simple checklist","Content ideas aur weekly posting planner","Followers ko enquiries mein badalne ke tareeke"],
-    price:249, cover:"", format:"PDF ebook",
-    desc:"Chhote dukaandaron aur service providers ke liye Instagram ko business tool ki tarah use karne ki guide. Seedhi bhasha, real examples ke saath.",
-    includes:["PDF ebook","Content planner","Caption ideas list"] },
-  { id:"reels-starter-vol1", category:"reels", title:"Reels Starter Bundle Vol. 1",
-    benefits:["Edit karne ke liye ready reel templates","Hook lines aur caption ideas ka collection","Niche ke hisaab se content calendar"],
-    price:299, cover:"", format:"Digital bundle (download link)",
-    desc:"Jo creators roz naya idea sochne mein time lagate hain, unke liye ready templates aur ideas ka bundle. Apna content daalkar seedha use kijiye.",
-    includes:["Reel templates","Hook & caption bank","30-day content calendar"] },
-  { id:"reels-business-vol1", category:"reels", title:"Business Reels Bundle",
-    benefits:["Product aur service promote karne ke reel formats","Offer, testimonial aur behind-the-scenes ideas","Brand ke colors mein edit karne layak files"],
-    price:349, cover:"", format:"Digital bundle (download link)",
-    desc:"Small business owners ke liye reels ke ready formats, taaki har baar scratch se na sochna pade. Apni dukaan ya service ke hisaab se badal kar use karein.",
-    includes:["Editable reel formats","Script ideas","Posting guide"] },
-  { id:"course-reels-edit", category:"course", title:"Reels Editing Basics Course",
-    benefits:["Phone par shuru se edit karna seekhein","Cuts, text aur music ka sahi use","Practice tasks ke saath chhote video lessons"],
-    price:499, cover:"", format:"Video course (private access link)",
-    desc:"Bina bhaari software ke, sirf phone se reels edit karna seekhne ke liye chhota course. Har lesson ke baad ek practice task diya gaya hai.",
-    includes:["Video lessons","Practice tasks","Lifetime access link"] },
-  { id:"course-personal-brand", category:"course", title:"Personal Brand Basics Course",
-    benefits:["Apni pehchaan aur niche tay karne ka framework","Profile, bio aur content ka simple structure","Apne kaam ko dikhane ka roadmap"],
-    price:599, cover:"", format:"Video course (private access link)",
-    desc:"Freelancers aur creators ke liye apna personal brand banane ka basic course. Ye aapko dikhata hai ki kahan se shuru karein; result aapki consistency par depend karta hai.",
-    includes:["Video lessons","Brand worksheet","Profile checklist"] }
-];
+const SUPABASE_URL = "https://vjcyrkbjrfynjybovuce.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqY3lya2JqcmZ5bmp5Ym92dWNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwODkwMTUsImV4cCI6MjA5NDY2NTAxNX0.pgto_fHYOcHe-ysGgUxSHylY2ZBSJvPp6L2TTGEGn_8";   // public (anon) key — safe hai; private files/links isse nahi milte
+let PRODUCTS = [];
 
 const CATEGORIES = [
   { key:"all", label:"All" },
@@ -466,13 +435,12 @@ function renderGrid(){
         <button class="more" type="button" data-open="${esc(p.id)}">Poori detail dekhein</button>
         <div class="ft"><span class="price">${inr(p.price)}</span><button class="btn btn-gold" type="button" data-open="${esc(p.id)}">Buy Now</button></div>
       </div>
-    </article>`).join("") : `<p class="empty">Is category mein abhi koi product nahi hai.</p>`;
+    </article>`).join("") : `<p class="empty">${PRODUCTS.length ? "Is category mein abhi koi product nahi hai." : "Products jald hi yahan aayenge."}</p>`;
   observe();
 }
 $("#grid").addEventListener("click", e => { const t = e.target.closest("[data-open]"); if (t) openProduct(t.dataset.open); });
 
 function renderStatic(){
-  $("#heroStack").innerHTML = PRODUCTS.slice(0,3).map(p => `<img src="${coverOf(p)}" alt="" width="400" height="300">`).join("");
   $("#faqList").innerHTML = FAQ.map(([q,a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
   const wa = (CONTACT.whatsapp || "").replace(/\D/g,"");
   const ic = {
@@ -485,10 +453,17 @@ function renderStatic(){
     (CONTACT.email ? `<a class="ct" href="mailto:${esc(CONTACT.email)}">${ic.mail}<div><small>Email</small><span>${esc(CONTACT.email)}</span></div></a>`
         : `<div class="ct">${ic.mail}<div><small>Email</small><span>[email]</span></div></div>`);
   $("#yr").textContent = "© " + new Date().getFullYear() + " Vyntax Digital. Sabhi adhikaar surakshit.";
+}
+function renderHeroStack(){
+  const el = $("#heroStack"); if (!el) return;
+  el.style.display = PRODUCTS.length ? "" : "none";
+  el.innerHTML = PRODUCTS.slice(0,3).map(p => `<img src="${coverOf(p)}" alt="" width="400" height="300">`).join("");
+}
+function renderLd(){
   // SEO: products ko structured data mein daalna
-  const ld = document.createElement("script"); ld.type = "application/ld+json";
+  let ld = document.getElementById("ld-products");
+  if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ld-products"; document.head.appendChild(ld); }
   ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"ItemList",itemListElement:PRODUCTS.map((p,i)=>({"@type":"ListItem",position:i+1,item:{"@type":"Product",name:p.title,description:p.desc,offers:{"@type":"Offer",price:String(p.price),priceCurrency:"INR",availability:"https://schema.org/InStock"}}}))});
-  document.head.appendChild(ld);
 }
 
 /* ---------------- reveal on scroll ---------------- */
@@ -607,8 +582,24 @@ document.querySelectorAll("[data-pol]").forEach(b => b.addEventListener("click",
   openDlg($("#pl"));
 }));
 
+/* ---------------- catalog (admin se aata hai) ---------------- */
+function mapRow(x){ return { id:x.id, category:x.category, title:x.title, price:Number(x.price), benefits:Array.isArray(x.benefits)?x.benefits:[], desc:x.description||"", includes:Array.isArray(x.includes)?x.includes:[], format:x.format||"", cover:x.cover_url||"" }; }
+async function loadCatalog(){
+  try{
+    const r = await fetch(SUPABASE_URL + "/rest/v1/vyntax_catalog?select=*&order=created_at.desc", { headers:{ apikey:SUPABASE_KEY, Authorization:"Bearer " + SUPABASE_KEY } });
+    if (!r.ok) throw new Error("catalog");
+    const rows = await r.json();
+    if (!Array.isArray(rows)) throw new Error("catalog");
+    PRODUCTS = rows.map(mapRow);
+    try { localStorage.setItem("vx_catalog", JSON.stringify(PRODUCTS)); } catch(e){}
+  }catch(e){
+    try { const c = JSON.parse(localStorage.getItem("vx_catalog") || "null"); if (Array.isArray(c) && !PRODUCTS.length) PRODUCTS = c; } catch(e2){}
+  }
+  renderGrid(); renderHeroStack(); renderLd();
+}
+
 /* ---------------- init ---------------- */
-renderTabs(); renderGrid(); renderStatic(); observe();
+renderTabs(); renderGrid(); renderStatic(); observe(); loadCatalog();
 (function(){
   const o = new URLSearchParams(location.search).get("order");
   if (o && /^VX-[A-F0-9]{12}$/.test(o)) { history.replaceState(null, "", location.pathname); verifyOrder(o); }

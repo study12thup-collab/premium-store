@@ -152,8 +152,8 @@ a.ct:hover{border-color:var(--line);transform:translateY(-3px)}
 footer{border-top:1px solid var(--line-soft);padding:40px 0 48px;color:var(--muted);font-size:14px;background:var(--navy-950)}
 footer .wrap{display:grid;gap:18px}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
-footer nav button{color:var(--muted);text-decoration:underline;text-underline-offset:4px}
-footer nav button:hover{color:var(--gold-light)}
+footer nav a{color:var(--muted);text-decoration:underline;text-underline-offset:4px}
+footer nav a:hover{color:var(--gold-light)}
 
 /* dialogs */
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--navy-800);color:var(--text);width:min(100% - 24px,820px);max-height:92vh;padding:0;margin:auto;overflow:hidden}
@@ -301,9 +301,12 @@ noscript p{padding:20px;text-align:center}
     <div class="logo" style="font-size:20px">Vyntax <span>Digital</span></div>
     <p>Digital products — koi physical item nahi bheja jaata. Results aapki mehnat, skills aur market par depend karte hain; hum kisi kamai ki guarantee nahi dete.</p>
     <nav aria-label="Policies">
-      <button type="button" data-pol="terms">Terms</button>
-      <button type="button" data-pol="privacy">Privacy Policy</button>
-      <button type="button" data-pol="refund">Refund Policy</button>
+      <a href="about.html">About Us</a>
+      <a href="shipping-delivery.html">Shipping &amp; Delivery</a>
+      <a href="refund-policy.html">Refunds &amp; Cancellations</a>
+      <a href="terms.html">Terms &amp; Conditions</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="contact.html">Contact Us</a>
     </nav>
     <small id="yr"></small>
   </div>
@@ -349,7 +352,7 @@ const FAQ = [
   ["Kya mujhe koi physical cheez milegi?","Nahi. Ye sab digital products hain — ebook, reels bundle aur course ka access link."],
   ["Payment kat gayi par access nahi dikha, ab kya karein?","Pehle thodi der ruk kar 'Product Access' mein Order ID aur email daalkar try kijiye. Phir bhi na dikhe to Contact section se Order ID ke saath hume likhiye."],
   ["Kya ye products kamai ki guarantee dete hain?","Nahi. Ye aapko skills aur jaankari dete hain. Aapka result aapki mehnat, consistency aur market par depend karta hai, isliye hum kisi income ka wada nahi karte."],
-  ["Refund kab milta hai?","Digital products hone ki wajah se access dene ke baad refund limited hota hai. Poori shartein Refund Policy mein likhi hain."],
+  ["Refund kab milta hai?","Digital products hone ki wajah se access dene ke baad refund limited hota hai. Poori shartein Refunds & Cancellations page par likhi hain."],
   ["Mera data safe hai?","Card ya UPI details hum kabhi nahi dekhte; payment Cashfree ke secure page par hota hai. Hum sirf naam, email aur phone order ke liye rakhte hain. Details Privacy Policy mein hain."]
 ];
 

@@ -49,7 +49,7 @@ const BACKEND = 'https://premium-store-backend.vercel.app';
 const SUPABASE_URL = 'https://vjcyrkbjrfynjybovuce.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqY3lya2JqcmZ5bmp5Ym92dWNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwODkwMTUsImV4cCI6MjA5NDY2NTAxNX0.pgto_fHYOcHe-ysGgUxSHylY2ZBSJvPp6L2TTGEGn_8';
 const MAX_MB = 50;
-const CATS = [['ebook','Ebook'],['reels','Reels Bundle'],['course','Short Course']];
+const CATS = [['ebook','Ebook'],['reels','Reels Bundle'],['course','Short Course'],['gift','Gift / Card']];
 
 let PW = '', tab = 'products', products = [], orders = [], editing = null, sbc = null;
 const $ = s => document.querySelector(s);
@@ -98,7 +98,7 @@ function renderList() {
   $('#body').innerHTML = `<button id="add" style="width:100%;margin-bottom:14px">+ Naya Product Add Karein</button>` +
     (products.length ? products.map(p => `<div class="card item" data-id="${esc(p.id)}">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<div class="ph"></div>'}<div style="flex:1;min-width:0"><b>${esc(p.title)}</b><small>${esc((CATS.find(c => c[0] === p.category) || [])[1] || '')} · ₹${Number(p.price).toLocaleString('en-IN')} · ${(p.files || []).length} file</small></div><span class="pill ${p.active ? 'live' : 'hid'}">${p.active ? 'LIVE' : 'HIDDEN'}</span></div>`).join('')
       : '<div class="card">Abhi koi product nahi. Upar se pehla product add kijiye.</div>');
-  $('#add').onclick = () => { editing = { isNew: true, id: '', title: '', price: '', category: 'ebook', description: '', benefits: ['', '', ''], includes: [], format: '', cover_url: '', files: [], access_links: [], active: true }; render(); };
+  $('#add').onclick = () => { editing = { isNew: true, id: '', title: '', price: '', category: 'ebook', description: '', benefits: ['', '', ''], includes: [], format: '', cover_url: '', demo_url: '', files: [], access_links: [], active: true }; render(); };
   document.querySelectorAll('.item').forEach(c => c.onclick = () => {
     const p = products.find(x => x.id === c.dataset.id);
     editing = { ...JSON.parse(JSON.stringify(p)), isNew: false }; while (editing.benefits.length < 3) editing.benefits.push(''); render();
@@ -119,6 +119,7 @@ function renderForm() {
     <label>3 faide (benefits)<span class="hint">Har box mein ek line</span></label>
     ${[0, 1, 2].map(i => `<input class="f-ben" style="margin-bottom:8px" value="${esc(p.benefits[i] || '')}" placeholder="Faida ${i + 1}">`).join('')}
     <label style="margin-top:12px">Kya milega (har line mein ek cheez)<textarea id="f-inc" placeholder="PDF ebook&#10;Bonus template">${esc((p.includes || []).join('\n'))}</textarea></label>
+    <label>Demo / preview link (optional)<input id="f-demo" type="url" value="${esc(p.demo_url || '')}" placeholder="https://..."></label>
     <label>Format (optional)<input id="f-format" value="${esc(p.format)}" placeholder="PDF ebook / Video course / Reels bundle"></label>
   </div>
   <div class="card"><h2>Cover image</h2>
@@ -144,7 +145,7 @@ function collect() {
   const p = editing; if (!$('#f-title')) return;
   p.title = $('#f-title').value.trim(); p.price = $('#f-price').value; p.description = $('#f-desc').value.trim();
   p.benefits = [...document.querySelectorAll('.f-ben')].map(i => i.value.trim());
-  p.includes = $('#f-inc').value.split('\n').map(x => x.trim()).filter(Boolean); p.format = $('#f-format').value.trim();
+  p.includes = $('#f-inc').value.split('\n').map(x => x.trim()).filter(Boolean); p.format = $('#f-format').value.trim(); p.demo_url = $('#f-demo').value.trim();
   p.active = $('#f-active').checked;
   p.access_links = $('#f-links').value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf('|'); return { label: (i > -1 ? x.slice(0, i).trim() : '') || 'Access kholein', url: (i > -1 ? x.slice(i + 1) : x).trim() }; });
 }
@@ -188,6 +189,7 @@ async function save() {
   const bad = t => { m.className = 'msg err'; m.textContent = t; };
   if (!p.title) return bad('Product ka naam likhiye.');
   if (!(Number(p.price) >= 1)) return bad('Price (₹1 ya zyada) likhiye.');
+  if (p.demo_url && !/^https?:\/\//i.test(p.demo_url)) return bad('Demo link https:// se shuru hona chahiye.');
   if (p.access_links.some(l => !/^https?:\/\//i.test(l.url))) return bad('Har link https:// se shuru hona chahiye.');
   if (p.active && !p.files.length && !p.access_links.length) return bad('Live karne ke liye kam se kam ek file ya link chahiye.');
   const id = p.isNew ? slug(p.title) + '-' + Math.random().toString(36).slice(2, 6) : p.id;
@@ -195,7 +197,7 @@ async function save() {
   try {
     const ok = await rpc('admin_vx_save_product', { p_password: PW, p_id: id, p_data: {
       title: p.title, price: Number(p.price), category: p.category, description: p.description, benefits: p.benefits.filter(Boolean),
-      includes: p.includes, format: p.format, cover_url: p.cover_url, files: p.files, access_links: p.access_links, active: p.active } });
+      includes: p.includes, format: p.format, cover_url: p.cover_url, demo_url: p.demo_url || '', files: p.files, access_links: p.access_links, active: p.active } });
     if (ok !== true) { btn.disabled = false; return bad('Save nahi hua. Jaankari check kijiye.'); }
     await load();
   } catch (e) { btn.disabled = false; bad('Connect nahi hua. Dobara try kijiye.'); }

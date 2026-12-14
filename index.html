@@ -339,7 +339,8 @@ const CATEGORIES = [
   { key:"all", label:"All" },
   { key:"ebook", label:"Ebooks", name:"Ebook" },
   { key:"reels", label:"Reels Bundles", name:"Reels Bundle" },
-  { key:"course", label:"Short Courses", name:"Short Course" }
+  { key:"course", label:"Short Courses", name:"Short Course" },
+  { key:"gift", label:"Gifts &amp; Cards", name:"Digital Gift" }
 ];
 
 const FAQ = [
@@ -491,6 +492,7 @@ function openProduct(id){
       <p class="desc">${esc(p.desc)}</p>
       <ul class="inc">${p.includes.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
       <ul class="inc" style="margin-top:0">${p.benefits.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
+      ${p.demo ? `<a class="btn btn-ghost" style="margin-top:6px" href="${esc(p.demo)}" target="_blank" rel="noopener">Demo dekhein</a>` : ""}
       <form class="buy" id="buyForm" novalidate>
         <label>Naam<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="Aapka poora naam"></label>
         <label>Email (access isi par jayega)<input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></label>
@@ -583,7 +585,7 @@ document.querySelectorAll("[data-pol]").forEach(b => b.addEventListener("click",
 }));
 
 /* ---------------- catalog (admin se aata hai) ---------------- */
-function mapRow(x){ return { id:x.id, category:x.category, title:x.title, price:Number(x.price), benefits:Array.isArray(x.benefits)?x.benefits:[], desc:x.description||"", includes:Array.isArray(x.includes)?x.includes:[], format:x.format||"", cover:x.cover_url||"" }; }
+function mapRow(x){ return { id:x.id, category:x.category, title:x.title, price:Number(x.price), benefits:Array.isArray(x.benefits)?x.benefits:[], desc:x.description||"", includes:Array.isArray(x.includes)?x.includes:[], format:x.format||"", cover:x.cover_url||"", demo:/^https?:\/\//i.test(x.demo_url||"") ? x.demo_url : "" }; }
 async function loadCatalog(){
   try{
     const r = await fetch(SUPABASE_URL + "/rest/v1/vyntax_catalog?select=*&order=created_at.desc", { headers:{ apikey:SUPABASE_KEY, Authorization:"Bearer " + SUPABASE_KEY } });

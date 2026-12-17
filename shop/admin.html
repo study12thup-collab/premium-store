@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="hi-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>VyntaxCart — Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#fbf8f1;--card:#fff;--text:#14213d;--muted:#586280;--gold:#b8892b;--line:rgba(20,33,61,.14);--ok:#1f7a4d;--err:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;font-size:15px}
+.wrap{width:min(100% - 28px,820px);margin:0 auto;padding:20px 0 70px}
+h1{font-size:22px}h2{font-size:18px;margin-bottom:12px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:linear-gradient(135deg,#ecd08a,#c9a24b);color:#1a1405;min-height:44px}
+button.ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+button.tab{background:#fff;border:1px solid var(--line);color:var(--muted);flex:1;padding:10px 6px;font-size:14px}button.tab.on{background:var(--text);color:#fff;border-color:var(--text)}
+button.danger{background:#fff;border:1px solid var(--err);color:var(--err);padding:8px 12px;min-height:36px;font-size:13px}
+button.sm{padding:8px 12px;min-height:36px;font-size:13px}
+button[disabled]{opacity:.55}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--text);padding:11px;border:1px solid rgba(20,33,61,.22);border-radius:10px;background:#fff;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{font-size:14px;margin-top:8px;min-height:20px}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:13px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:800;background:#eee;color:#444}
+.pill.ok{background:#d9f2e4;color:var(--ok)}.pill.wait{background:#fff0cf;color:#8a5a00}.pill.bad{background:#fde1de;color:var(--err)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.stats b{display:block;font-size:20px}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.imgs .im{position:relative;width:84px}
+.imgs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.imgs .im span{position:absolute;left:4px;top:4px;background:var(--text);color:#fff;font-size:11px;border-radius:6px;padding:0 6px}
+.imgs .im div{display:flex;gap:3px;margin-top:3px}.imgs .im button{padding:0;min-height:26px;flex:1;font-size:13px;border-radius:8px}
+.opt{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.pl{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center}.pl img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#eee}
+pre{white-space:pre-wrap;font-family:inherit;font-size:14px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const BACKEND = 'https://premium-store-backend.vercel.app';
+const SUPABASE_URL = 'https://vjcyrkbjrfynjybovuce.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqY3lya2JqcmZ5bmp5Ym92dWNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwODkwMTUsImV4cCI6MjA5NDY2NTAxNX0.pgto_fHYOcHe-ysGgUxSHylY2ZBSJvPp6L2TTGEGn_8';
+const SHOP_URL = 'https://study12thup-collab.github.io/premium-store/shop/';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+let PW = '', tab = 'orders', products = [], orders = [], coupons = [], reviews = [], editing = null, sbc = null, ofilter = 'all', oq = '';
+
+async function rpc(fn, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error('rpc ' + fn);
+  return r.json();
+}
+function client() { if (!sbc) sbc = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); return sbc; }
+const copy = async t => { try { await navigator.clipboard.writeText(t); alert('Copy ho gaya'); } catch (e) { prompt('Copy karein:', t); } };
+
+function login() {
+  $('#app').innerHTML = `<div class="card" style="margin-top:40px"><h1 style="margin-bottom:12px">VyntaxCart Admin</h1><label>Password<input id="pw" type="password" autocomplete="current-password"></label><button id="lb" style="width:100%">Login</button><div class="msg" id="lm"></div></div>`;
+  const go = async () => {
+    const m = $('#lm'); m.className = 'msg'; m.textContent = 'Check ho raha hai…';
+    try { const ok = await rpc('admin_check', { p_password: $('#pw').value }); if (ok !== true) { m.className = 'msg err'; m.textContent = 'Password galat hai.'; return; } PW = $('#pw').value; await load(); }
+    catch (e) { m.className = 'msg err'; m.textContent = 'Server se connect nahi hua. Supabase pause to nahi?'; }
+  };
+  $('#lb').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+async function load() {
+  [products, orders, coupons, reviews] = await Promise.all([rpc('admin_vc_products', { p_password: PW }), rpc('admin_vc_orders', { p_password: PW }), rpc('admin_vc_coupons', { p_password: PW }), rpc('admin_vc_reviews', { p_password: PW })]);
+  editing = null; render();
+}
+function render() {
+  const pend = reviews.filter(r => !r.approved).length;
+  $('#app').innerHTML = `<div class="bar"><h1>VyntaxCart Admin</h1><div style="display:flex;gap:8px"><button class="ghost sm" id="rf">Refresh</button><a href="./" target="_blank"><button class="ghost sm">Shop</button></a></div></div>
+  <div class="tabs">${[['orders', 'Orders'], ['products', 'Products'], ['coupons', 'Coupons'], ['reviews', 'Reviews' + (pend ? ' (' + pend + ')' : '')]].map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div><div id="body"></div>`;
+  $('#rf').onclick = load;
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; editing = null; render(); });
+  ({ orders: renderOrders, products: renderProducts, coupons: renderCoupons, reviews: renderReviews })[tab]();
+}
+
+/* ---------- orders ---------- */
+const OS = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+function renderOrders() {
+  const paid = orders.filter(o => o.payment_status === 'paid' || (o.payment_method === 'cod' && o.order_status === 'delivered'));
+  const revenue = paid.reduce((s, o) => s + Number(o.amount), 0);
+  const open = orders.filter(o => (o.payment_status === 'paid' || o.payment_status === 'cod') && ['pending', 'processing'].includes(o.order_status)).length;
+  let list = orders.filter(o => ofilter === 'all' ? true : ofilter === 'new' ? ((o.payment_status === 'paid' || o.payment_status === 'cod') && ['pending', 'processing'].includes(o.order_status)) : o.order_status === ofilter);
+  if (oq) list = list.filter(o => (o.order_id + o.name + o.phone).toLowerCase().includes(oq));
+  $('#body').innerHTML = `<div class="stats"><div><b>${orders.length}</b><span class="muted">Total orders</span></div><div><b>${open}</b><span class="muted">Ship karne baaki</span></div><div><b>${inr(revenue)}</b><span class="muted">Paid / delivered</span></div><div><b>${products.length}</b><span class="muted">Products</span></div></div>
+  <div class="two" style="margin-bottom:10px"><select id="of">${[['all', 'Sab orders'], ['new', 'Ship karne wale'], ...OS.map(s => [s, s])].map(([k, l]) => `<option value="${k}" ${ofilter === k ? 'selected' : ''}>${l}</option>`).join('')}</select><input id="oqi" placeholder="Search ID / naam / mobile" value="${esc(oq)}"></div>
+  ${list.length ? list.map(o => { const pc = o.payment_status === 'paid' ? 'ok' : o.payment_status === 'failed' ? 'bad' : 'wait'; return `<div class="card"><div class="row"><b>${esc(o.order_id)}</b><span><span class="pill ${pc}">${esc(o.payment_method)} · ${esc(o.payment_status)}</span> <span class="pill">${esc(o.order_status)}</span></span></div>
+    <div class="muted">${esc(new Date(o.created_at).toLocaleString('en-IN'))} · ${inr(o.amount)}</div>
+    <pre style="margin:8px 0"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.email ? ' · ' + esc(o.email) : ''}\n${esc(o.address)}, ${esc(o.city)}, ${esc(o.state)} - ${esc(o.pincode)}</pre>
+    ${(o.items || []).map(i => `<div class="muted">• ${esc(i.name)}${i.variant ? ' (' + esc(i.variant) + ')' : ''} × ${Number(i.quantity)} = ${inr(i.price * i.quantity)}</div>`).join('')}
+    ${o.coupon ? `<div class="muted">Coupon: ${esc(o.coupon)} (−${inr(o.discount)})</div>` : ''}
+    <div class="two" style="margin-top:10px"><select data-os="${esc(o.order_id)}">${OS.map(s => `<option ${o.order_status === s ? 'selected' : ''}>${s}</option>`).join('')}</select><input data-tr="${esc(o.order_id)}" placeholder="Tracking (courier + AWB)" value="${esc(o.tracking_info || '')}"></div>
+    <div class="row" style="margin-top:8px"><button class="sm" data-save="${esc(o.order_id)}">Update save karein</button><span style="display:flex;gap:6px"><button class="ghost sm" data-wa="${esc(o.order_id)}">WhatsApp</button>${o.payment_status === 'pending' ? `<button class="ghost sm" data-paid="${esc(o.order_id)}">Mark paid</button>` : ''}</span></div></div>`; }).join('') : '<p class="muted">Koi order nahi.</p>'}`;
+  $('#of').onchange = e => { ofilter = e.target.value; renderOrders(); };
+  $('#oqi').oninput = e => { oq = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; renderOrders(); const n = $('#oqi'); n.focus(); n.setSelectionRange(p, p); };
+  document.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.save, st = $(`[data-os="${id}"]`).value, tr = $(`[data-tr="${id}"]`).value.trim();
+    if (st === 'cancelled' && !confirm('Order cancel karein? Stock wapas jud jayega.')) return;
+    b.disabled = true; try { const ok = await rpc('admin_vc_update_order', { p_password: PW, p_order_id: id, p_status: st, p_tracking: tr }); if (ok !== true) throw 0; await load(); } catch (e) { alert('Update nahi hua'); b.disabled = false; }
+  });
+  document.querySelectorAll('[data-paid]').forEach(b => b.onclick = async () => { if (!confirm('Payment received mark karein?')) return; try { await rpc('admin_vc_mark_paid', { p_password: PW, p_order_id: b.dataset.paid }); await load(); } catch (e) { alert('Nahi hua'); } });
+  document.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => {
+    const o = orders.find(x => x.order_id === b.dataset.wa); if (!o) return;
+    const t = `Namaste ${o.name}, VyntaxCart order ${o.order_id} (${inr(o.amount)}) ka status: ${o.order_status}.${o.tracking_info ? ' Tracking: ' + o.tracking_info + '.' : ''} Track karein: ${SHOP_URL}#/track`;
+    window.open('https://wa.me/91' + o.phone.slice(-10) + '?text=' + encodeURIComponent(t), '_blank');
+  });
+}
+
+/* ---------- products ---------- */
+function renderProducts() {
+  if (editing) return renderForm();
+  $('#body').innerHTML = `<button id="np" style="width:100%;margin-bottom:12px">+ Naya product</button>` + (products.length ? products.map(p => `<div class="card"><div class="pl"><img src="${esc((p.images || [])[0] || '')}" alt=""><div><b>${esc(p.name)}</b><div class="muted">${inr(p.price)}${p.mrp ? ' (MRP ' + inr(p.mrp) + ')' : ''} · ${esc(p.category || '')} · stock ${p.stock >= 100000 ? '∞' : p.stock} · ${(p.images || []).length} photos · ${p.published ? '<span style="color:var(--ok)">Live</span>' : 'Hidden'}</div></div></div>
+    <div class="row" style="margin-top:10px"><button class="ghost sm" data-e="${esc(p.id)}">Edit</button><button class="ghost sm" data-s="${esc(p.id)}">Share link</button></div></div>`).join('') : '<p class="muted">Abhi koi product nahi. Upar se add karein.</p>');
+  $('#np').onclick = () => { editing = { _new: true, id: '', name: '', description: '', category: '', price: '', mrp: '', images: [], options: [], stock: 100000, published: true }; render(); };
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { editing = JSON.parse(JSON.stringify(products.find(p => p.id === b.dataset.e))); render(); });
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => copy(SHOP_URL + '#/p/' + encodeURIComponent(b.dataset.s)));
+}
+function renderForm() {
+  const p = editing, unl = p.stock >= 100000;
+  $('#body').innerHTML = `<div class="card"><h2>${p._new ? 'Naya product' : 'Product edit'}</h2>
+  <label>Product ka naam<input id="f-name" maxlength="120" value="${esc(p.name)}"></label>
+  <div class="two"><label>Selling price (₹)<input id="f-price" type="number" inputmode="decimal" min="1" value="${esc(p.price)}"></label><label>MRP (₹, optional — kati hui price)<input id="f-mrp" type="number" inputmode="decimal" value="${esc(p.mrp ?? '')}"></label></div>
+  <div class="two"><label>Category<input id="f-cat" maxlength="40" placeholder="jaise Kitchen, Gadgets" value="${esc(p.category || '')}"></label><label>Stock<input id="f-stock" type="number" inputmode="numeric" min="0" value="${unl ? '' : esc(p.stock)}" placeholder="khaali = unlimited"></label></div>
+  <label>Description<textarea id="f-desc" rows="5">${esc(p.description || '')}</textarea></label>
+  <b style="font-size:13px;color:var(--muted)">Photos (pehli photo cover hogi)</b>
+  <div class="imgs" style="margin-top:6px">${(p.images || []).map((u, i) => `<div class="im"><img src="${esc(u)}" alt=""><span>${i + 1}</span><div><button class="ghost" data-l="${i}" aria-label="Left">◀</button><button class="ghost" data-r="${i}" aria-label="Right">▶</button><button class="danger" data-x="${i}" aria-label="Hatayein" style="padding:0">×</button></div></div>`).join('')}</div>
+  <label class="ghost" style="cursor:pointer;border:1px dashed var(--line);border-radius:12px;padding:12px;text-align:center" id="addImgL"><span id="imgT">+ Photos add karein (kai ek saath chun sakte hain)</span><input id="f-img" type="file" accept="image/*" multiple class="hide"></label>
+  <b style="font-size:13px;color:var(--muted)">Options (size, color — optional)</b>
+  <div id="opts" style="margin-top:6px">${(p.options || []).map((o, i) => `<div class="opt"><div class="two"><input data-on="${i}" placeholder="Option naam (Size)" value="${esc(o.name)}"><input data-ov="${i}" placeholder="Values comma se (S, M, L)" value="${esc((o.values || []).join(', '))}"></div><button class="danger" style="margin-top:6px" data-ox="${i}">Option hatayein</button></div>`).join('')}</div>
+  <button class="ghost sm" id="addOpt" style="margin-bottom:12px">+ Option add karein</button>
+  <label style="grid-template-columns:auto 1fr;align-items:center;gap:10px"><input type="checkbox" id="f-pub" style="width:22px;height:22px" ${p.published ? 'checked' : ''}>Shop par live dikhayein</label>
+  <div class="row"><button id="sv">Save</button><button class="ghost" id="cn">Cancel</button>${p._new ? '' : '<button class="danger" id="dl">Delete</button>'}</div><div class="msg" id="sm"></div></div>`;
+  $('#f-img').onchange = uploadImgs;
+  $('#addOpt').onclick = () => { collect(); editing.options.push({ name: '', values: [] }); renderForm(); };
+  document.querySelectorAll('[data-ox]').forEach(b => b.onclick = () => { collect(); editing.options.splice(+b.dataset.ox, 1); renderForm(); });
+  document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { collect(); editing.images.splice(+b.dataset.x, 1); renderForm(); });
+  document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { collect(); const i = +b.dataset.l; if (i > 0) { const a = editing.images; [a[i - 1], a[i]] = [a[i], a[i - 1]]; } renderForm(); });
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { collect(); const i = +b.dataset.r, a = editing.images; if (i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]]; renderForm(); });
+  $('#cn').onclick = () => { editing = null; render(); };
+  $('#sv').onclick = save;
+  const dl = $('#dl'); if (dl) dl.onclick = async () => { if (!confirm('Ye product delete karein?')) return; try { await rpc('admin_vc_delete_product', { p_password: PW, p_id: editing.id }); await load(); } catch (e) { alert('Delete nahi hua'); } };
+}
+function collect() {
+  const p = editing; p.name = $('#f-name').value.trim(); p.price = $('#f-price').value; p.mrp = $('#f-mrp').value; p.category = $('#f-cat').value.trim();
+  p.stock = $('#f-stock').value === '' ? 100000 : Math.max(0, parseInt($('#f-stock').value, 10) || 0); p.description = $('#f-desc').value; p.published = $('#f-pub').checked;
+  p.options = [...document.querySelectorAll('[data-on]')].map(el => ({ name: el.value.trim(), values: $(`[data-ov="${el.dataset.on}"]`).value.split(',').map(x => x.trim()).filter(Boolean) }));
+}
+async function slot(filename) {
+  const r = await fetch(BACKEND + '/api/v/admin/upload-url', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': PW }, body: JSON.stringify({ kind: 'cover', filename }) });
+  if (!r.ok) throw new Error('Upload shuru nahi hua');
+  return r.json();
+}
+async function compress(file) {
+  const bmp = await createImageBitmap(file); const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(b => res(b), 'image/jpeg', .85));
+}
+async function uploadImgs(e) {
+  const files = [...e.target.files]; if (!files.length) return; collect();
+  const t = $('#imgT'), m = $('#sm'); let n = 0, fail = 0;
+  for (const f of files) {
+    t.textContent = `Upload ho raha hai… ${++n}/${files.length}`;
+    try {
+      const blob = await compress(f), s = await slot(f.name.replace(/\.\w+$/, '') + '.jpg');
+      const { error } = await client().storage.from(s.bucket).uploadToSignedUrl(s.path, s.token, blob, { contentType: 'image/jpeg' });
+      if (error) throw error; editing.images.push(s.publicUrl);
+    } catch (err) { fail++; }
+  }
+  renderForm(); if (fail) { const mm = $('#sm'); mm.className = 'msg err'; mm.textContent = fail + ' photo upload nahi hui. Dobara try karein.'; }
+}
+async function save() {
+  collect(); const p = editing, m = $('#sm'), bad = t => { m.className = 'msg err'; m.textContent = t; };
+  if (p.name.length < 2) return bad('Product ka naam likhiye.');
+  const price = Number(p.price); if (!(price > 0)) return bad('Sahi selling price daaliye.');
+  const mrp = p.mrp === '' ? null : Number(p.mrp); if (mrp !== null && !(mrp > 0)) return bad('MRP sahi daaliye.');
+  if (!p.images.length) return bad('Kam se kam ek photo add karein.');
+  if (p.options.some(o => !o.name || !o.values.length)) return bad('Har option ka naam aur values bhariye, ya option hata dijiye.');
+  const id = p._new ? (p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item') + '-' + Math.random().toString(36).slice(2, 6) : p.id;
+  $('#sv').disabled = true; m.className = 'msg'; m.textContent = 'Save ho raha hai…';
+  try {
+    const ok = await rpc('admin_vc_save_product', { p_password: PW, p_id: id, p_data: { name: p.name, description: p.description, category: p.category || 'General', price, mrp, images: p.images, options: p.options, stock: p.stock, published: p.published } });
+    if (ok !== true) throw 0; await load();
+  } catch (e) { $('#sv').disabled = false; bad('Save nahi hua. Dobara try kijiye.'); }
+}
+
+/* ---------- coupons ---------- */
+function renderCoupons() {
+  $('#body').innerHTML = `<div class="card"><h2>Naya coupon</h2><div class="two"><label>Code (A-Z, 0-9)<input id="c-code" maxlength="20" style="text-transform:uppercase"></label><label>Min order (₹)<input id="c-min" type="number" inputmode="numeric" value="0"></label></div>
+  <div class="two"><label>Percent off (1-90)<input id="c-pct" type="number" inputmode="numeric" placeholder="jaise 10"></label><label>YA flat off (₹)<input id="c-flat" type="number" inputmode="numeric" placeholder="jaise 100"></label></div>
+  <label>Max uses (khaali = unlimited)<input id="c-max" type="number" inputmode="numeric"></label><button id="cs">Coupon save karein</button><div class="msg" id="cm"></div></div>
+  ${coupons.map(c => `<div class="card row"><div><b>${esc(c.code)}</b> — ${c.percent ? c.percent + '%' : inr(c.flat)} off<div class="muted">Min ${inr(c.min_order)} · used ${c.uses}${c.max_uses ? '/' + c.max_uses : ''} · ${c.active ? 'active' : 'band'}</div></div><span style="display:flex;gap:6px"><button class="ghost sm" data-ct="${esc(c.code)}">${c.active ? 'Band' : 'Chalu'}</button><button class="danger" data-cd="${esc(c.code)}">Delete</button></span></div>`).join('') || '<p class="muted">Koi coupon nahi.</p>'}`;
+  $('#cs').onclick = async () => {
+    const m = $('#cm'), code = $('#c-code').value.trim().toUpperCase(), pc = $('#c-pct').value, fl = $('#c-flat').value;
+    if (!/^[A-Z0-9]{3,20}$/.test(code)) { m.className = 'msg err'; m.textContent = 'Code 3-20 letters/numbers ka ho.'; return; }
+    if ((!pc && !fl) || (pc && fl)) { m.className = 'msg err'; m.textContent = 'Percent ya flat — sirf ek bhariye.'; return; }
+    const d = { code, min_order: Number($('#c-min').value) || 0, active: true }; if (pc) d.percent = Number(pc); else d.flat = Number(fl); if ($('#c-max').value) d.max_uses = Number($('#c-max').value);
+    try { const ok = await rpc('admin_vc_save_coupon', { p_password: PW, p_data: d }); if (ok !== true) throw 0; await load(); } catch (e) { m.className = 'msg err'; m.textContent = 'Save nahi hua. Values check karein.'; }
+  };
+  document.querySelectorAll('[data-ct]').forEach(b => b.onclick = async () => { const c = coupons.find(x => x.code === b.dataset.ct); const d = { code: c.code, min_order: c.min_order, active: !c.active }; if (c.percent) d.percent = c.percent; else d.flat = c.flat; if (c.max_uses) d.max_uses = c.max_uses; try { await rpc('admin_vc_save_coupon', { p_password: PW, p_data: d }); await load(); } catch (e) { alert('Nahi hua'); } });
+  document.querySelectorAll('[data-cd]').forEach(b => b.onclick = async () => { if (!confirm('Coupon delete karein?')) return; try { await rpc('admin_vc_delete_coupon', { p_password: PW, p_code: b.dataset.cd }); await load(); } catch (e) { alert('Nahi hua'); } });
+}
+
+/* ---------- reviews ---------- */
+function renderReviews() {
+  $('#body').innerHTML = reviews.length ? reviews.map(r => `<div class="card"><div class="row"><b>${esc(r.name)} · ${'★'.repeat(r.rating)}</b><span class="pill ${r.approved ? 'ok' : 'wait'}">${r.approved ? 'Live' : 'Pending'}</span></div><div class="muted">${esc(r.product_name || r.product_id)}</div><pre style="margin:6px 0">${esc(r.comment)}</pre>
+    <div class="row"><button class="sm ${r.approved ? 'ghost' : ''}" data-ra="${esc(r.id)}" data-v="${r.approved ? 0 : 1}">${r.approved ? 'Chhupayein' : 'Approve'}</button><button class="danger" data-rd="${esc(r.id)}">Delete</button></div></div>`).join('') : '<p class="muted">Abhi koi review nahi.</p>';
+  document.querySelectorAll('[data-ra]').forEach(b => b.onclick = async () => { try { await rpc('admin_vc_set_review', { p_password: PW, p_id: b.dataset.ra, p_approved: b.dataset.v === '1' }); await load(); } catch (e) { alert('Nahi hua'); } });
+  document.querySelectorAll('[data-rd]').forEach(b => b.onclick = async () => { if (!confirm('Review delete karein?')) return; try { await rpc('admin_vc_delete_review', { p_password: PW, p_id: b.dataset.rd }); await load(); } catch (e) { alert('Nahi hua'); } });
+}
+login();
+</script>
+</body>
+</html>
